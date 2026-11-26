@@ -43,7 +43,7 @@ export class CameraRig {
     const pos = new THREE.Vector3(state.pos.x, state.pos.y, state.pos.z);
 
     if (this.mode === 'cockpit') {
-      const eyeOffset = nose.clone().multiplyScalar(0.2).add(new THREE.Vector3(0, 1.16, 0));
+      const eyeOffset = nose.clone().multiplyScalar(0.2).add(new THREE.Vector3(0, 1.42, 0));
       this.eye.lerp(pos.clone().add(eyeOffset), clamp(dt * 18, 0, 1));
       this.camera.quaternion.slerp(q.clone().multiply(LOOK_FORWARD), clamp(dt * 14, 0, 1));
       this.camera.position.copy(this.eye);

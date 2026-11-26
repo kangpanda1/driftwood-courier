@@ -51,10 +51,15 @@ export function heightAt(x, z) {
   let h = base;
   for (let i = 0; i < STRIPS.length; i++) {
     const s = STRIPS[i];
-    const r = Math.hypot(x - s.x, z - s.z);
-    if (r < PAD_RADIUS) {
-      // smoothstep blend from pad height at the field to raw terrain at the rim
-      const t = clamp((r - PAD_RADIUS * 0.55) / (PAD_RADIUS * 0.45), 0, 1);
+    // flatten an oval that covers the WHOLE strip (a 220 m strip buried its own
+    // thresholds under the rising slope when the pad was a 130 m circle)
+    const dx = x - s.x, dz = z - s.z;
+    const al = (dx * Math.sin(s.heading) + dz * Math.cos(s.heading)) / (s.length / 2 + 45);
+    const ac = (dx * Math.cos(s.heading) - dz * Math.sin(s.heading)) / (s.width / 2 + 40);
+    const r = Math.hypot(al, ac);
+    if (r < 1.7) {
+      // smoothstep blend from pad height inside the oval to raw terrain at the rim
+      const t = clamp((r - 1) / 0.7, 0, 1);
       const w = t * t * (3 - 2 * t);
       h = h * w + PAD_HEIGHTS[i] * (1 - w);
     }
@@ -191,7 +196,10 @@ function lampGlowTexture() {
 function buildStrip(scene, strip) {
   const group = new THREE.Group();
   group.position.set(strip.x, heightAt(strip.x, strip.z) + 0.15, strip.z);
-  group.rotation.y = strip.heading;
+  // the strip's LENGTH axis must lie along stripAxis() = (sin h, 0, cos h);
+  // a PlaneGeometry spans local X, and rotation.y = th maps X to (cos th, 0, -sin th),
+  // so th = heading - PI/2 aligns pavement with the analytic runway the model lands on
+  group.rotation.y = strip.heading - Math.PI / 2;
   const len = strip.length, wid = strip.width;
 
   const pad = new THREE.Mesh(

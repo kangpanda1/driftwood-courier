@@ -27,14 +27,14 @@ export const MISSION_LIST = [
   {
     id: 'courier',
     name: 'COURIER HAUL',
-    brief: 'Pick up the crate at HALIBUT BAR, deliver to SPRUCE CAY. Land smooth, land on the line.',
-    from: 'halibut', to: 'spruce',
+    brief: 'Pick up the crate at SPRUCE CAY, deliver to HALIBUT BAR. Land smooth, land on the line.',
+    from: 'spruce', to: 'halibut',
   },
   {
     id: 'rings',
     name: 'RING COURSE',
     brief: 'Eight glowing hoops over the sound. Thread every one — no cutting corners.',
-    from: 'gullhaven', to: 'gullhaven',
+    from: 'halibut', to: 'halibut',
   },
   {
     id: 'sar',
@@ -81,7 +81,7 @@ export class MissionRunner {
     state.vel.x = axis.x * 24; state.vel.y = 0; state.vel.z = axis.z * 24;
     state.yaw = Math.atan2(axis.x, axis.z);
     state.pitch = 0.08; state.roll = 0;
-    state.fuel = 90; state.damage = 0; state.engineDead = false; state.throttle = 1;
+    state.fuel = 90; state.damage = 1; state.engineDead = false; state.throttle = 1;
 
     if (def.id === 'rings') this.buildRings();
     if (def.id === 'courier') this.buildCargoPad(from, def);
@@ -128,11 +128,11 @@ export class MissionRunner {
     // destination ring of light on the target strip
     const to = stripById(def.to);
     const halo = new THREE.Mesh(
-      new THREE.TorusGeometry(16, 0.9, 8, 32),
-      new THREE.MeshBasicMaterial({ color: 0x7fe8b0, transparent: true, opacity: 0.85 }),
+      new THREE.TorusGeometry(9, 0.45, 8, 40),
+      new THREE.MeshBasicMaterial({ color: 0x7fe8b0, transparent: true, opacity: 0.8 }),
     );
     halo.rotation.x = -Math.PI / 2;
-    halo.position.copy(stripCentre(to)).add(new THREE.Vector3(0, 1.2, 0));
+    halo.position.copy(stripCentre(to)).add(new THREE.Vector3(0, 0.5, 0));
     this.group.add(halo);
     this.destHalo = halo;
   }
@@ -203,7 +203,8 @@ export class MissionRunner {
     }
 
     if (m.def.id === 'courier') {
-      if (!m.cargoTaken && this.cargoPad && pos.distanceTo(this.cargoPad.position) < 60 && state.pos.y < 40) {
+      const padAgl = pos.y - heightAt(pos.x, pos.z);
+      if (!m.cargoTaken && this.cargoPad && pos.distanceTo(this.cargoPad.position) < 85 && padAgl < 30) {
         m.cargoTaken = true;
         this.cargoPad.visible = false;
         events.push({ type: 'cargo' });

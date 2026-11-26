@@ -73,18 +73,37 @@ export function stepRollout(state, ground, inputs, dt, world) {
     : heightAt(state.pos.x, state.pos.z);
   state.pos.y = surface + AIRCRAFT.gearHeight;
 
-  const drag = 0.9 + (inputs.brake ? 6.5 : 0) + (state.flaps > 0.5 ? 1.4 : 0);
+  // take-off roll: thrust overcomes rolling friction and wet drag, and pulling
+  // back past rotation speed lifts the tailwheel and lets go of the ground
+  const ias = state.airspeed;
+  const rollingDrag = 0.45 + (inputs.brake ? 6.5 : 0) + (state.flaps > 0.5 ? 0.9 : 0) + ias * ias * 0.0035;
+  const thrustAccel = (state.engineDead ? 0 : inputs.throttle * AIRCRAFT.maxThrust / AIRCRAFT.mass);
+  const accel = thrustAccel - rollingDrag;
   const fwd = { x: Math.sin(state.yaw), z: Math.cos(state.yaw) };
   const speedAlong = state.vel.x * fwd.x + state.vel.z * fwd.z;
-  const decel = -Math.sign(speedAlong) * drag;
-  state.vel.x += fwd.x * decel * dt;
-  state.vel.z += fwd.z * decel * dt;
+  let ns = speedAlong + accel * dt;
+  // rolling friction and brakes never drive the plane backwards
+  if (speedAlong >= 0 && ns < 0) ns = 0;
+  if (speedAlong < 0 && ns > 0) ns = 0;
+  state.vel.x = fwd.x * ns;
+  state.vel.z = fwd.z * ns;
   // gentle steering that firms up with speed
   const steer = inputs.rudder * clamp(speedAlong / 20, 0, 1) * 0.9;
   state.yaw += steer * dt;
   state.roll = 0;
-  state.pitch = clamp(state.pitch - 0.02 * dt * 60 * 0.02, -0.05, 0.22);
-  state.pitch += (-0.08 - state.pitch) * clamp(dt * 3, 0, 1);
+  // elevator on the ground: nosewheel pressure builds toward a rotate attitude
+  const pitchTarget = inputs.elevator < -0.25 && state.airspeed > 17 ? 0.16 : -0.06;
+  state.pitch += (pitchTarget - state.pitch) * clamp(dt * 3.2, 0, 1);
+
+  // rotation: pulled back, enough airflow, gear down — let go of the strip
+  if (inputs.elevator < -0.45 && state.airspeed > 21 && state.gearDown) {
+    ground.onGround = false;
+    state.pitch = 0.16;
+    state.vel.y = 1.6;
+    state.vspeed = 1.6;
+    ground.rollout = state.airspeed;
+    return ground;
+  }
 
   state.pos.x += state.vel.x * dt;
   state.pos.z += state.vel.z * dt;

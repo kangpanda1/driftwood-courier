@@ -3,7 +3,7 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import { AIRCRAFT, FLIGHT, PALETTE, STORAGE_KEY } from './config.js';
-import { buildWorld, heightAt, STRIPS } from './world.js';
+import { buildWorld, heightAt, STRIPS, stripCentre, stripAxis } from './world.js';
 import { buildSky, dressStorm, buildRain, driftClouds, fallRain, SUN_DIR } from './sky.js';
 import { buildAircraft, spinProp } from './aircraft.js';
 import { newFlightState, stepFlight } from './flight-model.js';
@@ -141,7 +141,15 @@ function toMenu() {
 
 function pickMission(id) {
   missionActive = mission.start(id, state);
+  controls.setThrottle(state.throttle);
   Object.assign(ground, newGroundState());
+  // spawn wheels-on: the sortie begins as a real ground roll, and the crate
+  // pad check can see us at ground level
+  const spawnStrip = stripUnder(state.pos.x, state.pos.z);
+  if (spawnStrip) {
+    ground.onGround = true;
+    ground.currentStrip = spawnStrip;
+  }
   elapsedSortie = 0;
   paused = false;
   menuEl.classList.add('hidden');
@@ -331,23 +339,29 @@ let lastTime = performance.now();
 function tick(now) {
   const rawDt = Math.min(0.25, (now - lastTime) / 1000);
   lastTime = now;
-  if (shotHandle && shotHandle.armed) {
-    shotHandle.settleSeconds -= rawDt;
-    if (shotHandle.settleSeconds <= 0) {
-      shotHandle.armed = false;
-      paused = true; // hold the pose; rendering keeps the frame exact
+  const shotFrozen = shotHandle && !shotHandle.armed;
+  if (!shotFrozen) {
+    accumulator += rawDt;
+    while (accumulator >= FIXED) {
+      try {
+        simulate(FIXED);
+      } catch (err) {
+        console.error('simulate tick', err);
+      }
+      if (shotHandle && shotHandle.armed) {
+        // advance the shot clock on the fixed step so every capture runs the
+        // exact same number of physics+camera frames, whatever the frame pacing
+        shotHandle.settleSeconds -= FIXED;
+        rig.update(state, FIXED, 0);
+        if (shotHandle.settleSeconds <= 0) {
+          shotHandle.armed = false;
+          paused = true; // hold the pose; rendering keeps the frame exact
+        }
+      }
+      accumulator -= FIXED;
     }
   }
-  accumulator += rawDt;
-  while (accumulator >= FIXED) {
-    try {
-      simulate(FIXED);
-    } catch (err) {
-      console.error('simulate tick', err);
-    }
-    accumulator -= FIXED;
-  }
-  rig.update(state, rawDt, 0);
+  if (!shotHandle) rig.update(state, rawDt, 0);
   // in the cockpit the canopy glass and bows would only smear the view —
   // the pilot's eye is inside the frame, so trim them away
   const inCockpit = rig.mode === 'cockpit';
@@ -370,8 +384,11 @@ function tick(now) {
   if (shotHandle) document.title = `shot:${shotHandle.name} frames:${window.driftwood.frameCount}`;
   if (shotHandle && !shotHandle.armed && params.get('diag')) {
     // one-shot diagnostic once the frame is frozen: where did key geometry land on screen?
-    const surf = heightAt(700, 1180) + 0.15;
-    const hh = 1.95, len = 300;
+    const target = mission.active && mission.active.targetStrip ? mission.active.targetStrip : null;
+    const tc = target ? stripCentre(target) : new THREE.Vector3(700, heightAt(700, 1180), 1180);
+    const ta = target ? stripAxis(target) : new THREE.Vector3(0, 0, 1);
+    const surf = heightAt(tc.x, tc.z) + 0.15;
+    const hh = 1.95, len = target ? target.length : 300;
     const probe = (x, y, z) => {
       const v = new THREE.Vector3(x, y, z).project(camera);
       return [Math.round((v.x * 0.5 + 0.5) * 1280), Math.round((-v.y * 0.5 + 0.5) * 720), +v.z.toFixed(2)];
@@ -379,8 +396,13 @@ function tick(now) {
     console.log('DIAG', JSON.stringify({
       camPos: camera.position.toArray().map((n) => +n.toFixed(1)),
       pitch: +(state.pitch * 180 / Math.PI).toFixed(1),
-      threshold: probe(700 - Math.sin(hh) * len / 2, surf, 1180 - Math.cos(hh) * len / 2),
-      farEnd: probe(700 + Math.sin(hh) * len / 2, surf, 1180 + Math.cos(hh) * len / 2),
+      planeScreen: (() => {
+        const V2 = Object.getPrototypeOf(camera.position).constructor;
+        const v = new V2(state.pos.x, state.pos.y, state.pos.z).project(camera);
+        return [Math.round((v.x * 0.5 + 0.5) * 1280), Math.round((-v.y * 0.5 + 0.5) * 720), +v.z.toFixed(2)];
+      })(),
+      threshold: probe(tc.x - ta.x * len / 2, surf, tc.z - ta.z * len / 2),
+      farEnd: probe(tc.x + ta.x * len / 2, surf, tc.z + ta.z * len / 2),
       beacon: mission.beacon ? probe(mission.beacon.position.x, mission.beacon.position.y, mission.beacon.position.z) : null,
     }));
     params.delete('diag');

@@ -88,7 +88,8 @@ export function equilibriumPitch(airspeed, densityFactor, bank = 0) {
   const loadFactor = 1 / Math.max(0.3, Math.cos(bank));
   const clNeeded = A.mass * G * loadFactor / (0.5 * rho * vSq * A.wingArea);
   const alphaDeg = clNeeded / CL_PER_DEG - 2.2;
-  return clamp(alphaDeg * DEG, -5 * DEG, A.stallDeg * DEG);
+  // capped well under the stall so a slow approach wants to settle, not float
+  return clamp(alphaDeg * DEG, -5 * DEG, 10.5 * DEG);
 }
 
 export function stepFlight(state, inputs, env, dt) {
@@ -168,8 +169,8 @@ export function stepFlight(state, inputs, env, dt) {
   const trimPitch = equilibriumPitch(airspeed, densFactor, state.roll);
   const stallBreak = state.aoa > A.stallDeg * DEG ? (state.aoa - A.stallDeg * DEG) / DEG * 0.35 : 0;
   const pitchTarget = clamp(
-    inputs.elevator * F.maxPitchRate * pitchAuthority
-    + (trimPitch - state.pitch) * 1.4
+    -inputs.elevator * F.maxPitchRate * pitchAuthority
+    + (trimPitch - state.pitch) * 0.55
     - stallBreak,
     -F.maxPitchRate, F.maxPitchRate,
   );
