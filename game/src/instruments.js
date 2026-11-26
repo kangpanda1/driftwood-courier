@@ -2,7 +2,7 @@
 // textures the real 3D dashboard: attitude, altimeter, ASI, turn coordinator,
 // fuel and RPM. They wiggle with the flight state, so they look flown.
 
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.min.js';
 import { AIRCRAFT } from './config.js';
 
 const MS_PER_KT = 0.5144;

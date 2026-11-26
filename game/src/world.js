@@ -2,7 +2,7 @@
 // trees, and the four bush strips with their lights. Everything is built once
 // from SEED; heightAt() is the analytic ground truth the flight model lands on.
 
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.min.js';
 import { SEED, WORLD, PALETTE, AIRCRAFT } from './config.js';
 import { fbm, valueNoise, rngStream } from './random.js';
 import { clamp } from './util.js';

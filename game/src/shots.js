@@ -2,7 +2,7 @@
 // running game: open /?shot=cover|approach|storm|delivery and the game flies
 // that moment on its own physics, HUD and instruments live, then holds.
 
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.min.js';
 import { AIRCRAFT } from './config.js';
 import { STRIPS, heightAt, stripCentre, stripAxis } from './world.js';
 

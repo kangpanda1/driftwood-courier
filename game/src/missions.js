@@ -1,7 +1,7 @@
 // missions.js — the three sorties: courier haul, ring course, storm rescue.
 // Goals, ring/cargo/beacon meshes, progress, and the score each run earns.
 
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.min.js';
 import { PALETTE, MISSIONS } from './config.js';
 import { STRIPS, stripCentre, stripAxis, heightAt } from './world.js';
 import { clamp } from './util.js';

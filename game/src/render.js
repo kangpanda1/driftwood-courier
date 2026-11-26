@@ -1,7 +1,7 @@
 // render.js — the renderer and the light rig: one warm key light for the low
 // sun, a cool sky fill, and the tone mapping that keeps the coast golden.
 
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.min.js';
 import { PALETTE, WORLD } from './config.js';
 import { SUN_DIR } from './sky.js';
 

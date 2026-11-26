@@ -1,7 +1,7 @@
 // main.js — the game loop and glue: fixed 1/60 physics, mission select, HUD,
 // grade panel, camera modes, and the debug handle the play-tests script against.
 
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.min.js';
 import { AIRCRAFT, FLIGHT, PALETTE, STORAGE_KEY } from './config.js';
 import { buildWorld, heightAt, STRIPS } from './world.js';
 import { buildSky, dressStorm, buildRain, driftClouds, fallRain, SUN_DIR } from './sky.js';

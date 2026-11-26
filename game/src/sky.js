@@ -1,7 +1,7 @@
 // sky.js — gradient dome, low sun with haze, drifting cloud decks, and the
 // storm dress (fog wall + rain) the SAR mission swaps in.
 
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.min.js';
 import { PALETTE, WORLD } from './config.js';
 
 const DOME_VERT = `

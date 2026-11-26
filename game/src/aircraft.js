@@ -2,7 +2,7 @@
 // primitives so it reads as *built*, not drawn: fuselage, cowl, canopy, wings
 // with struts and ailerons, tail surfaces that move, gear and a spinning prop.
 
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.min.js';
 import { PALETTE } from './config.js';
 
 function mat(hex, opts = {}) {

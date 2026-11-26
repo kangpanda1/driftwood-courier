@@ -1,7 +1,7 @@
 // camera.js — chase, cockpit and tower views. The chase cam rides a spring so
 // it never fights the pilot: it lags in a hard turn, settles on final.
 
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.min.js';
 import { damp, clamp } from './util.js';
 
 // the aircraft mesh points its nose along +Z, a camera looks down its own -Z:
